@@ -1,0 +1,132 @@
+﻿{% extends "base.html" %}
+{% block title %}Modifier le profil - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <h1 class="page-title">{{ UI.nav_profile }}</h1>
+
+    <form method="POST" action="{{ url_for('profile_edit') }}" class="profile-form">
+
+        <section class="form-section">
+            <h2 class="section-title">Informations de base</h2>
+
+            <div class="form-group">
+                <label for="bio">{{ UI.profile_bio }}</label>
+                <textarea
+                    id="bio"
+                    name="bio"
+                    maxlength="300"
+                    placeholder="Parle de toi, senpai..."
+                    class="form-textarea"
+                >{{ g.user['bio'] or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="city">{{ UI.profile_city }}</label>
+                <select id="city" name="city" class="form-select">
+                    <option value="">-- Choisir --</option>
+                    {% for city in city_list %}
+                    <option value="{{ city }}" {% if g.user['city'] == city %}selected{% endif %}>
+                        {{ city }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <h2 class="section-title">Waifu & Husbando</h2>
+
+            <div class="form-group">
+                <label for="waifu">{{ UI.profile_waifu }}</label>
+                <input
+                    type="text"
+                    id="waifu"
+                    name="waifu"
+                    maxlength="100"
+                    placeholder="Ta waifu..."
+                    value="{{ g.user['waifu'] or '' }}"
+                    class="form-input"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="husbando">{{ UI.profile_husbando }}</label>
+                <input
+                    type="text"
+                    id="husbando"
+                    name="husbando"
+                    maxlength="100"
+                    placeholder="Ton husbando..."
+                    value="{{ g.user['husbando'] or '' }}"
+                    class="form-input"
+                >
+            </div>
+        </section>
+
+        <section class="form-section">
+            <h2 class="section-title">{{ UI.profile_animes }}</h2>
+            <div class="checkbox-grid">
+                {% for anime in anime_list %}
+                <label class="checkbox-label">
+                    <input
+                        type="checkbox"
+                        name="animes"
+                        value="{{ anime }}"
+                        {% if anime in current_animes %}checked{% endif %}
+                    >
+                    <span>{{ anime }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="form-group form-group-top">
+                <label for="animes_custom">Autres animes (separés par virgule)</label>
+                <input
+                    type="text"
+                    id="animes_custom"
+                    name="animes_custom"
+                    maxlength="200"
+                    placeholder="Autre anime 1, Autre anime 2..."
+                    value="{{ g.user['animes_custom'] or '' }}"
+                    class="form-input"
+                >
+            </div>
+        </section>
+
+        <section class="form-section">
+            <h2 class="section-title">{{ UI.profile_genres }}</h2>
+            <div class="checkbox-grid">
+                {% for genre in genre_list %}
+                <label class="checkbox-label">
+                    <input
+                        type="checkbox"
+                        name="genres"
+                        value="{{ genre }}"
+                        {% if genre in current_genres %}checked{% endif %}
+                    >
+                    <span>{{ genre }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="form-group form-group-top">
+                <label for="genres_custom">Autres genres (separés par virgule)</label>
+                <input
+                    type="text"
+                    id="genres_custom"
+                    name="genres_custom"
+                    maxlength="200"
+                    placeholder="Autre genre 1..."
+                    value="{{ g.user['genres_custom'] or '' }}"
+                    class="form-input"
+                >
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-full">Sauvegarder</button>
+            <a href="{{ url_for('profile_view', username=g.user['username']) }}" class="btn btn-ghost btn-full">Annuler</a>
+        </div>
+
+    </form>
+</div>
+{% endblock %}

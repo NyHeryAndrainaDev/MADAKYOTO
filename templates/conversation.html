@@ -1,0 +1,50 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ other['username'] }} - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container conversation-container">
+
+    <div class="conversation-header">
+        <a href="{{ url_for('messages_inbox') }}" class="back-link">&#8249; Retour</a>
+        <a href="{{ url_for('profile_view', username=other['username']) }}" class="conversation-name">
+            {{ other['username'] }}
+        </a>
+    </div>
+
+    <div class="message-list" id="messageList">
+        {% if conversation %}
+            {% for msg in conversation %}
+            <div class="message-bubble {% if msg['sender_id'] == current_user_id %}bubble-sent{% else %}bubble-received{% endif %}">
+                <p class="bubble-content">{{ msg['content'] }}</p>
+                <span class="bubble-time">{{ msg['created_at'][11:16] }}</span>
+            </div>
+            {% endfor %}
+        {% else %}
+        <p class="empty-state">Dis bonjour, senpai !</p>
+        {% endif %}
+    </div>
+
+    <div class="message-form-wrap">
+        <form method="POST" action="{{ url_for('conversation', other_id=other['id']) }}" class="message-form">
+            <input
+                type="text"
+                name="content"
+                maxlength="1000"
+                placeholder="Message..."
+                class="message-input"
+                autocomplete="off"
+                required
+            >
+            <button type="submit" class="btn btn-primary">{{ UI.send_button }}</button>
+        </form>
+    </div>
+
+</div>
+
+<script>
+    var list = document.getElementById('messageList');
+    if (list) {
+        list.scrollTop = list.scrollHeight;
+    }
+</script>
+{% endblock %}

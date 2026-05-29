@@ -1,0 +1,62 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d0d0d">
+    <title>{% block title %}{{ UI.app_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+{% if g.user %}
+<nav class="navbar">
+    <a class="navbar-brand" href="{{ url_for('home') }}">{{ UI.app_name }}</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Menu">&#9776;</button>
+    <div class="nav-links" id="navLinks">
+        <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">
+            {{ UI.nav_home }}
+        </a>
+        <a href="{{ url_for('explore') }}" class="nav-link {% if request.endpoint == 'explore' %}active{% endif %}">
+            {{ UI.nav_explore }}
+        </a>
+        <a href="{{ url_for('messages_inbox') }}" class="nav-link {% if request.endpoint == 'messages_inbox' %}active{% endif %}">
+            {{ UI.nav_messages }}
+            {% if g.unread_count > 0 %}
+            <span class="badge">{{ g.unread_count }}</span>
+            {% endif %}
+        </a>
+        <a href="{{ url_for('profile_view', username=g.user['username']) }}" class="nav-link {% if request.endpoint == 'profile_view' %}active{% endif %}">
+            {{ UI.nav_profile }}
+        </a>
+        <a href="{{ url_for('logout') }}" class="nav-link nav-logout">{{ UI.nav_logout }}</a>
+    </div>
+</nav>
+{% endif %}
+
+<main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<script>
+    var toggle = document.getElementById('navToggle');
+    var links = document.getElementById('navLinks');
+    if (toggle && links) {
+        toggle.addEventListener('click', function() {
+            links.classList.toggle('open');
+        });
+    }
+</script>
+
+</body>
+</html>

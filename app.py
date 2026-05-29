@@ -1,0 +1,284 @@
+﻿from flask import (
+    Flask, render_template, request, redirect,
+    url_for, session, flash, g
+)
+from werkzeug.security import generate_password_hash, check_password_hash
+import database as db
+from config import (
+    SECRET_KEY, POST_DURATIONS, DEFAULT_POST_DURATION_DAYS,
+    ANIME_LIST, GENRE_LIST, CITY_LIST, UI
+)
+
+app = Flask(__name__)
+app.secret_key = SECRET_KEY
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get("user_id")
+    if user_id is None:
+        g.user = None
+        g.unread_count = 0
+    else:
+        g.user = db.get_user_by_id(user_id)
+        g.unread_count = db.get_unread_count(user_id)
+
+
+def login_required(view):
+    from functools import wraps
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.user is None:
+            flash("Connecte-toi d'abord, senpai.", "warning")
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.context_processor
+def inject_ui():
+    return {"UI": UI}
+
+
+@app.route("/")
+def index():
+    if g.user is None:
+        return redirect(url_for("login"))
+    return redirect(url_for("home"))
+
+
+@app.route("/home", methods=["GET", "POST"])
+@login_required
+def home():
+    if request.method == "POST":
+        content = request.form.get("content", "").strip()
+        duration = request.form.get("duration", str(DEFAULT_POST_DURATION_DAYS))
+
+        if not content:
+            flash("Le post ne peut pas etre vide.", "error")
+        elif len(content) > 500:
+            flash("Maximum 500 caracteres.", "error")
+        elif duration not in POST_DURATIONS:
+            flash("Duree invalide.", "error")
+        else:
+            db.create_post(g.user["id"], content, POST_DURATIONS[duration])
+            flash("Post publie !", "success")
+        return redirect(url_for("home"))
+
+    posts = db.get_all_active_posts()
+    return render_template(
+        "home.html",
+        posts=posts,
+        durations=POST_DURATIONS,
+        default_duration=str(DEFAULT_POST_DURATION_DAYS)
+    )
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if g.user is not None:
+        return redirect(url_for("home"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            flash("Remplis tous les champs.", "error")
+        else:
+            user = db.get_user_by_username(username)
+            if user is None or not check_password_hash(user["password_hash"], password):
+                flash("Identifiants incorrects.", "error")
+            else:
+                session.clear()
+                session["user_id"] = user["id"]
+                flash(f"Bienvenue, {user['username']} !", "success")
+                return redirect(url_for("home"))
+
+    return render_template("login.html")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if g.user is not None:
+        return redirect(url_for("home"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm_password", "")
+
+        error = None
+
+        if not username or not password:
+            error = "Remplis tous les champs."
+        elif len(username) < 3 or len(username) > 30:
+            error = "Le username doit faire entre 3 et 30 caracteres."
+        elif len(password) < 6:
+            error = "Mot de passe trop court (min 6 caracteres)."
+        elif password != confirm:
+            error = "Les mots de passe ne correspondent pas."
+        elif db.get_user_by_username(username) is not None:
+            error = "Ce username est deja pris."
+
+        if error:
+            flash(error, "error")
+        else:
+            hashed = generate_password_hash(password)
+            db.create_user(username, hashed)
+            flash("Compte cree ! Connecte-toi maintenant.", "success")
+            return redirect(url_for("login"))
+
+    return render_template("register.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("A bientot, nakama !", "info")
+    return redirect(url_for("login"))
+
+
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile_edit():
+    if request.method == "POST":
+        bio = request.form.get("bio", "").strip()[:300]
+        city = request.form.get("city", "").strip()
+        waifu = request.form.get("waifu", "").strip()[:100]
+        husbando = request.form.get("husbando", "").strip()[:100]
+        animes_custom = request.form.get("animes_custom", "").strip()[:200]
+        genres_custom = request.form.get("genres_custom", "").strip()[:200]
+
+        selected_animes = request.form.getlist("animes")
+        selected_genres = request.form.getlist("genres")
+
+        valid_animes = [a for a in selected_animes if a in ANIME_LIST]
+        valid_genres = [g for g in selected_genres if g in GENRE_LIST]
+
+        db.update_profile(
+            user_id=g.user["id"],
+            bio=bio,
+            city=city,
+            waifu=waifu,
+            husbando=husbando,
+            animes=",".join(valid_animes),
+            genres=",".join(valid_genres),
+            animes_custom=animes_custom,
+            genres_custom=genres_custom
+        )
+        flash("Profil mis a jour !", "success")
+        return redirect(url_for("profile_view", username=g.user["username"]))
+
+    current_animes = [x.strip() for x in (g.user["animes"] or "").split(",") if x.strip()]
+    current_genres = [x.strip() for x in (g.user["genres"] or "").split(",") if x.strip()]
+
+    return render_template(
+        "profile_edit.html",
+        anime_list=ANIME_LIST,
+        genre_list=GENRE_LIST,
+        city_list=CITY_LIST,
+        current_animes=current_animes,
+        current_genres=current_genres
+    )
+
+
+@app.route("/u/<username>")
+@login_required
+def profile_view(username):
+    target = db.get_user_by_username(username)
+    if target is None:
+        flash("Utilisateur introuvable.", "error")
+        return redirect(url_for("home"))
+
+    posts = db.get_posts_by_user(target["id"])
+    is_own_profile = (g.user["id"] == target["id"])
+
+    match_score = None
+    match_common = []
+    if not is_own_profile:
+        match_score, match_common = db.compute_match_score(g.user, target)
+
+    target_animes = [x.strip() for x in (target["animes"] or "").split(",") if x.strip()]
+    target_genres = [x.strip() for x in (target["genres"] or "").split(",") if x.strip()]
+
+    return render_template(
+        "profile.html",
+        target=target,
+        posts=posts,
+        is_own_profile=is_own_profile,
+        match_score=match_score,
+        match_common=match_common,
+        target_animes=target_animes,
+        target_genres=target_genres
+    )
+
+
+@app.route("/explore")
+@login_required
+def explore():
+    anime_query = request.args.get("anime", "").strip()
+    genre_query = request.args.get("genre", "").strip()
+    city_query = request.args.get("city", "").strip()
+
+    users = []
+    searched = any([anime_query, genre_query, city_query])
+
+    if searched:
+        users = db.search_users(anime_query, genre_query, city_query, g.user["id"])
+
+    return render_template(
+        "explore.html",
+        users=users,
+        searched=searched,
+        anime_query=anime_query,
+        genre_query=genre_query,
+        city_query=city_query,
+        anime_list=ANIME_LIST,
+        genre_list=GENRE_LIST,
+        city_list=CITY_LIST
+    )
+
+
+@app.route("/messages")
+@login_required
+def messages_inbox():
+    inbox = db.get_inbox(g.user["id"])
+    return render_template("messages.html", inbox=inbox)
+
+
+@app.route("/messages/<int:other_id>", methods=["GET", "POST"])
+@login_required
+def conversation(other_id):
+    other = db.get_user_by_id(other_id)
+    if other is None:
+        flash("Utilisateur introuvable.", "error")
+        return redirect(url_for("messages_inbox"))
+
+    if request.method == "POST":
+        content = request.form.get("content", "").strip()
+        if not content:
+            flash("Message vide.", "error")
+        elif len(content) > 1000:
+            flash("Message trop long (max 1000 caracteres).", "error")
+        else:
+            db.send_message(g.user["id"], other_id, content)
+        return redirect(url_for("conversation", other_id=other_id))
+
+    db.mark_messages_read(other_id, g.user["id"])
+    conv = db.get_conversation(g.user["id"], other_id)
+
+    return render_template(
+        "conversation.html",
+        other=other,
+        conversation=conv,
+        current_user_id=g.user["id"]
+    )
+
+
+if __name__ == "__main__":
+    db.init_db()
+    db.clean_expired_posts()
+    app.run(debug=True, host="0.0.0.0", port=5000)

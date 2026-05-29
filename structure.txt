@@ -1,0 +1,18 @@
+app.py
+config.py
+database.py
+requirements.txt
+data.db
+templates/
+	|__base.html
+	|__login.html
+	|__register.html
+	|__home.html
+	|__profile.html
+	|__profile_edit.html
+	|__explore.html
+	|__messages.html
+	|__conversation.html
+static/
+	|__css/
+	      |__style.css

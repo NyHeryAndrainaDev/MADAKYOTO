@@ -1,0 +1,31 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ UI.messages_title }} - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <h1 class="page-title">{{ UI.messages_title }}</h1>
+
+    {% if inbox %}
+    <div class="inbox-list">
+        {% for conv in inbox %}
+        <a href="{{ url_for('conversation', other_id=conv['other_id']) }}" class="inbox-item {% if conv['unread_count'] > 0 %}inbox-unread{% endif %}">
+            <div class="inbox-avatar">{{ conv['other_username'][0] | upper }}</div>
+            <div class="inbox-info">
+                <span class="inbox-name">{{ conv['other_username'] }}</span>
+                <span class="inbox-preview">{{ conv['last_content'][:60] }}{% if conv['last_content'] | length > 60 %}...{% endif %}</span>
+            </div>
+            <div class="inbox-meta">
+                <span class="inbox-time">{{ conv['last_time'][:10] }}</span>
+                {% if conv['unread_count'] > 0 %}
+                <span class="badge">{{ conv['unread_count'] }}</span>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-state">Aucune conversation. Va explorer des nakamas !</p>
+    {% endif %}
+
+</div>
+{% endblock %}

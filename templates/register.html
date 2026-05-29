@@ -1,0 +1,60 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ UI.register_title }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1 class="auth-title">{{ UI.app_name }}</h1>
+        <p class="auth-tagline">{{ UI.register_title }}</p>
+
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    autocomplete="username"
+                    required
+                    minlength="3"
+                    maxlength="30"
+                    placeholder="ton_username"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Mot de passe</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="new-password"
+                    required
+                    minlength="6"
+                    placeholder="••••••"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirmer le mot de passe</label>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    autocomplete="new-password"
+                    required
+                    minlength="6"
+                    placeholder="••••••"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Rejoindre</button>
+        </form>
+
+        <p class="auth-switch">
+            Deja nakama ?
+            <a href="{{ url_for('login') }}">{{ UI.nav_login }}</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

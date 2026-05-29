@@ -1,0 +1,118 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ target['username'] }} - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+    <section class="profile-header">
+        <div class="profile-top">
+            <div class="profile-avatar">{{ target['username'][0] | upper }}</div>
+            <div class="profile-info">
+                <h1 class="profile-username">{{ target['username'] }}</h1>
+                {% if target['city'] %}
+                <p class="profile-city">{{ UI.profile_city }} : {{ target['city'] }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if is_own_profile %}
+        <a href="{{ url_for('profile_edit') }}" class="btn btn-secondary">Modifier le profil</a>
+        {% else %}
+        <a href="{{ url_for('conversation', other_id=target['id']) }}" class="btn btn-primary">Envoyer un message</a>
+        {% endif %}
+    </section>
+
+    {% if not is_own_profile and match_score is not none %}
+    <section class="match-section">
+        <h2 class="section-title">{{ UI.match_score }}</h2>
+        <div class="match-score-display">
+            <div class="match-bar-wrap">
+                <div class="match-bar" style="width: {{ match_score }}%"></div>
+            </div>
+            <span class="match-percent">{{ match_score }}%</span>
+        </div>
+        {% if match_common %}
+        <div class="match-common">
+            <p class="match-common-title">{{ UI.match_common }} :</p>
+            <ul class="match-common-list">
+                {% for item in match_common %}
+                <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if target['bio'] %}
+    <section class="profile-section">
+        <h2 class="section-title">{{ UI.profile_bio }}</h2>
+        <p class="profile-bio-text">{{ target['bio'] }}</p>
+    </section>
+    {% endif %}
+
+    <section class="profile-section">
+        <h2 class="section-title">Otaku Info</h2>
+        <div class="otaku-info-grid">
+            {% if target['waifu'] %}
+            <div class="otaku-info-item">
+                <span class="otaku-info-label">{{ UI.profile_waifu }}</span>
+                <span class="otaku-info-value">{{ target['waifu'] }}</span>
+            </div>
+            {% endif %}
+            {% if target['husbando'] %}
+            <div class="otaku-info-item">
+                <span class="otaku-info-label">{{ UI.profile_husbando }}</span>
+                <span class="otaku-info-value">{{ target['husbando'] }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if target_animes or target['animes_custom'] %}
+    <section class="profile-section">
+        <h2 class="section-title">{{ UI.profile_animes }}</h2>
+        <div class="tag-list">
+            {% for anime in target_animes %}
+            <span class="tag">{{ anime }}</span>
+            {% endfor %}
+            {% if target['animes_custom'] %}
+                {% for anime in target['animes_custom'].split(',') %}
+                    {% if anime.strip() %}
+                    <span class="tag tag-custom">{{ anime.strip() }}</span>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if target_genres %}
+    <section class="profile-section">
+        <h2 class="section-title">{{ UI.profile_genres }}</h2>
+        <div class="tag-list">
+            {% for genre in target_genres %}
+            <span class="tag">{{ genre }}</span>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="profile-section">
+        <h2 class="section-title">Posts</h2>
+        {% if posts %}
+            {% for post in posts %}
+            <article class="post-card">
+                <div class="post-header">
+                    <span class="post-meta">{{ post['created_at'][:10] }}</span>
+                </div>
+                <p class="post-content">{{ post['content'] }}</p>
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">Aucun post actif.</p>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

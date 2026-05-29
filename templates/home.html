@@ -1,0 +1,55 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ UI.nav_home }} - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+    <section class="post-form-section">
+        <h2 class="section-title">{{ UI.nav_home }}</h2>
+        <form method="POST" action="{{ url_for('home') }}" class="post-form">
+            <textarea
+                name="content"
+                maxlength="500"
+                placeholder="{{ UI.post_placeholder }}"
+                class="post-textarea"
+                required
+            ></textarea>
+            <div class="post-form-footer">
+                <select name="duration" class="select-duration">
+                    {% for key, days in durations.items() %}
+                    <option value="{{ key }}" {% if key == default_duration %}selected{% endif %}>
+                        {{ days }} jours
+                    </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary">{{ UI.post_button }}</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="feed-section">
+        {% if posts %}
+            {% for post in posts %}
+            <article class="post-card">
+                <div class="post-header">
+                    <a href="{{ url_for('profile_view', username=post['username']) }}" class="post-author">
+                        {{ post['username'] }}
+                    </a>
+                    <span class="post-meta">
+                        {{ post['created_at'][:10] }}
+                        &middot;
+                        expire dans
+                        {% set days_left = ((post['expires_at'][:10] | string) ) %}
+                        {{ post['duration_days'] }}j
+                    </span>
+                </div>
+                <p class="post-content">{{ post['content'] }}</p>
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">Aucun post pour l'instant. Sois le premier, senpai !</p>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}
