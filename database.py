@@ -173,12 +173,13 @@ def search_users(anime_query, genre_query, city_query, exclude_id):
     where_clause = " AND ".join(conditions)
 
     users = conn.execute(
-        f"SELECT * FROM users WHERE {where_clause} ORDER BY username ASC",
+        f"SELECT * FROM users WHERE {where_clause}",
         params
     ).fetchall()
 
     conn.close()
     return users
+
 
 
 def get_conversation(user_a_id, user_b_id):

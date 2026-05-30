@@ -11,7 +11,7 @@
             <select id="anime" name="anime" class="form-select">
                 <option value="">-- Tous les animes --</option>
                 {% for anime in anime_list %}
-                <option value="{{ anime }}" {% if anime_query == anime %}selected{% endif %}>
+                <option value="{{ anime }}" {% if anime_query==anime %}selected{% endif %}>
                     {{ anime }}
                 </option>
                 {% endfor %}
@@ -23,7 +23,7 @@
             <select id="genre" name="genre" class="form-select">
                 <option value="">-- Tous les genres --</option>
                 {% for genre in genre_list %}
-                <option value="{{ genre }}" {% if genre_query == genre %}selected{% endif %}>
+                <option value="{{ genre }}" {% if genre_query==genre %}selected{% endif %}>
                     {{ genre }}
                 </option>
                 {% endfor %}
@@ -35,7 +35,7 @@
             <select id="city" name="city" class="form-select">
                 <option value="">-- Toutes les villes --</option>
                 {% for city in city_list %}
-                <option value="{{ city }}" {% if city_query == city %}selected{% endif %}>
+                <option value="{{ city }}" {% if city_query==city %}selected{% endif %}>
                     {{ city }}
                 </option>
                 {% endfor %}
@@ -46,36 +46,39 @@
     </form>
 
     {% if searched %}
-        {% if users %}
-        <section class="results-section">
-            <p class="results-count">{{ users | length }} nakama(s) trouve(s)</p>
-            <div class="user-list">
-                {% for user in users %}
-                <a href="{{ url_for('profile_view', username=user['username']) }}" class="user-card">
-                    <div class="user-card-avatar">{{ user['username'][0] | upper }}</div>
-                    <div class="user-card-info">
-                        <span class="user-card-name">{{ user['username'] }}</span>
-                        {% if user['city'] %}
-                        <span class="user-card-city">{{ user['city'] }}</span>
-                        {% endif %}
-                        {% if user['animes'] %}
-                        <span class="user-card-animes">
-                            {% for a in user['animes'].split(',')[:3] %}
-                                {% if a.strip() %}<span class="tag tag-sm">{{ a.strip() }}</span>{% endif %}
-                            {% endfor %}
-                        </span>
-                        {% endif %}
-                    </div>
-                    <span class="user-card-arrow">&#8250;</span>
-                </a>
-                {% endfor %}
-            </div>
-        </section>
-        {% else %}
-        <p class="empty-state">Aucun nakama trouve. Essaie d'autres filtres.</p>
-        {% endif %}
+    {% if users_with_score %}
+    <section class="results-section">
+        <p class="results-count">{{ users_with_score | length }} nakama(s) trouve(s)</p>
+        <div class="user-list">
+            {% for user, score in users_with_score %}
+            <a href="{{ url_for('profile_view', username=user['username']) }}" class="user-card">
+                <div class="user-card-avatar">{{ user['username'][0] | upper }}</div>
+                <div class="user-card-info">
+                    <span class="user-card-name">{{ user['username'] }}</span>
+                    {% if user['city'] %}
+                    <span class="user-card-city">{{ user['city'] }}</span>
+                    {% endif %}
+                    {% if user['animes'] %}
+                    <span class="user-card-animes">
+                        {% for a in user['animes'].split(',')[:3] %}
+                        {% if a.strip() %}<span class="tag tag-sm">{{ a.strip() }}</span>{% endif %}
+                        {% endfor %}
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="user-card-score">
+                    <span class="score-value">{{ score }}%</span>
+                    <span class="score-label">match</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
     {% else %}
-        <p class="empty-state hint">Utilise les filtres pour trouver tes nakamas.</p>
+    <p class="empty-state">Aucun nakama trouve. Essaie d'autres filtres.</p>
+    {% endif %}
+    {% else %}
+    <p class="empty-state hint">Utilise les filtres pour trouver tes nakamas.</p>
     {% endif %}
 
 </div>

@@ -71,7 +71,7 @@ CITY_LIST = [
 ]
 
 UI = {
-    "app_name": "NOM",
+    "app_name": "MADAKYOTO",
     "tagline": "Trouve ton nakama",
     "nav_home": "Nakama Feed",
     "nav_explore": "Explorer",

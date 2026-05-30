@@ -221,17 +221,21 @@ def profile_view(username):
 def explore():
     anime_query = request.args.get("anime", "").strip()
     genre_query = request.args.get("genre", "").strip()
-    city_query = request.args.get("city", "").strip()
+    city_query  = request.args.get("city", "").strip()
 
-    users = []
+    users_with_score = []
     searched = any([anime_query, genre_query, city_query])
 
     if searched:
-        users = db.search_users(anime_query, genre_query, city_query, g.user["id"])
+        raw_users = db.search_users(anime_query, genre_query, city_query, g.user["id"])
+        for u in raw_users:
+            score, _ = db.compute_match_score(g.user, u)
+            users_with_score.append((u, score))
+        users_with_score.sort(key=lambda x: x[1], reverse=True)
 
     return render_template(
         "explore.html",
-        users=users,
+        users_with_score=users_with_score,
         searched=searched,
         anime_query=anime_query,
         genre_query=genre_query,
