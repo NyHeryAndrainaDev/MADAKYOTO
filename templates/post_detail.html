@@ -1,0 +1,96 @@
+﻿{% extends "base.html" %}
+{% block title %}Post - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+    <a href="{{ url_for('home') }}" class="back-link-top">&#8249; Retour</a>
+
+    <article class="post-card post-card-detail">
+        <div class="post-header">
+            <div class="post-author-wrap">
+                <div class="post-avatar">
+                    {% if post['avatar'] %}
+                    <img src="{{ url_for('static', filename='uploads/' + post['avatar']) }}" alt="">
+                    {% else %}
+                    {{ post['username'][0] | upper }}
+                    {% endif %}
+                </div>
+                <a href="{{ url_for('profile_view', username=post['username']) }}" class="post-author">
+                    {{ post['username'] }}
+                </a>
+            </div>
+            <span class="post-meta">{{ post['created_at'][:10] }}</span>
+        </div>
+        <p class="post-content">{{ post['content'] }}</p>
+        <div class="post-actions">
+            <button class="like-btn {% if liked %}liked{% endif %}" data-post-id="{{ post['id'] }}">
+                <span class="like-icon">&#9829;</span>
+                <span class="like-count">{{ post['like_count'] if post['like_count'] else 0 }}</span>
+            </button>
+        </div>
+    </article>
+
+    <section class="comments-section">
+        <h2 class="section-title">Commentaires</h2>
+
+        <form method="POST" class="comment-form">
+            <textarea
+                name="content"
+                maxlength="300"
+                placeholder="Ton commentaire, senpai..."
+                class="comment-textarea"
+                required
+            ></textarea>
+            <button type="submit" class="btn btn-primary">Commenter</button>
+        </form>
+
+        {% if comments %}
+        <div class="comment-list">
+            {% for comment in comments %}
+            <div class="comment-item">
+                <div class="comment-avatar">
+                    {% if comment['avatar'] %}
+                    <img src="{{ url_for('static', filename='uploads/' + comment['avatar']) }}" alt="">
+                    {% else %}
+                    {{ comment['username'][0] | upper }}
+                    {% endif %}
+                </div>
+                <div class="comment-body">
+                    <div class="comment-header">
+                        <a href="{{ url_for('profile_view', username=comment['username']) }}" class="comment-author">
+                            {{ comment['username'] }}
+                        </a>
+                        <span class="comment-time">{{ comment['created_at'][:10] }}</span>
+                    </div>
+                    <p class="comment-content">{{ comment['content'] }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Aucun commentaire. Sois le premier !</p>
+        {% endif %}
+    </section>
+
+</div>
+
+<script>
+document.querySelectorAll('.like-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var postId = this.dataset.postId;
+        var self = this;
+        fetch('/like/' + postId, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            self.querySelector('.like-count').textContent = data.like_count;
+            if (data.liked) {
+                self.classList.add('liked');
+            } else {
+                self.classList.remove('liked');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

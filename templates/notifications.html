@@ -1,0 +1,42 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ UI.notifications_title }} - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <h1 class="page-title">{{ UI.notifications_title }}</h1>
+
+    {% if notifs %}
+    <div class="notif-list">
+        {% for notif in notifs %}
+        <div class="notif-item {% if not notif['is_read'] %}notif-unread{% endif %}">
+            <div class="notif-avatar">
+                {% if notif['actor_avatar'] %}
+                <img src="{{ url_for('static', filename='uploads/' + notif['actor_avatar']) }}" alt="">
+                {% else %}
+                {{ notif['actor_name'][0] | upper }}
+                {% endif %}
+            </div>
+            <div class="notif-body">
+                <span class="notif-actor">{{ notif['actor_name'] }}</span>
+                {% if notif['type'] == 'like' %}
+                    a aime ton post.
+                {% elif notif['type'] == 'comment' %}
+                    a commente ton post.
+                {% elif notif['type'] == 'message' %}
+                    t'a envoye un message.
+                {% endif %}
+                {% if notif['post_id'] and notif['type'] != 'message' %}
+                <a href="{{ url_for('post_detail', post_id=notif['post_id']) }}" class="notif-link">Voir</a>
+                {% elif notif['type'] == 'message' %}
+                <a href="{{ url_for('conversation', other_id=notif['actor_id']) }}" class="notif-link">Repondre</a>
+                {% endif %}
+                <span class="notif-time">{{ notif['created_at'][:16].replace('T', ' ') }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-state">Aucune notification pour l'instant.</p>
+    {% endif %}
+</div>
+{% endblock %}

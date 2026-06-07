@@ -1,6 +1,19 @@
 ﻿import sqlite3
 import os
-from config import DATABASE_PATH
+from config import DATABASE_PATH, ANIME_LIST, GENRE_LIST
+from config import DATABASE_PATH, ANIME_LIST, GENRE_LIST, TIMEZONE_OFFSET
+from datetime import datetime, timedelta
+
+def to_local(dt_str):
+    if not dt_str:
+        return dt_str
+    try:
+        dt = datetime.strptime(str(dt_str)[:19], "%Y-%m-%d %H:%M:%S")
+        dt = dt + timedelta(hours=TIMEZONE_OFFSET)
+        return dt.strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return dt_str
+
 
 
 def get_connection():
@@ -28,6 +41,7 @@ def init_db():
             genres TEXT DEFAULT '',
             animes_custom TEXT DEFAULT '',
             genres_custom TEXT DEFAULT '',
+            avatar TEXT DEFAULT '',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -41,6 +55,26 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS comments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS likes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            UNIQUE(post_id, user_id)
+        );
+
         CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             sender_id INTEGER NOT NULL,
@@ -52,10 +86,25 @@ def init_db():
             FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            actor_id INTEGER NOT NULL,
+            type TEXT NOT NULL,
+            post_id INTEGER,
+            is_read INTEGER DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
         CREATE INDEX IF NOT EXISTS idx_posts_expires ON posts(expires_at);
         CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id);
         CREATE INDEX IF NOT EXISTS idx_messages_receiver ON messages(receiver_id);
         CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id);
+        CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id);
+        CREATE INDEX IF NOT EXISTS idx_likes_post ON likes(post_id);
+        CREATE INDEX IF NOT EXISTS idx_notifs_user ON notifications(user_id);
     """)
 
     conn.commit()
@@ -64,27 +113,21 @@ def init_db():
 
 def clean_expired_posts():
     conn = get_connection()
-    conn.execute(
-        "DELETE FROM posts WHERE expires_at < DATETIME('now')"
-    )
+    conn.execute("DELETE FROM posts WHERE expires_at < DATETIME('now')")
     conn.commit()
     conn.close()
 
 
 def get_user_by_id(user_id):
     conn = get_connection()
-    user = conn.execute(
-        "SELECT * FROM users WHERE id = ?", (user_id,)
-    ).fetchone()
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     conn.close()
     return user
 
 
 def get_user_by_username(username):
     conn = get_connection()
-    user = conn.execute(
-        "SELECT * FROM users WHERE username = ?", (username,)
-    ).fetchone()
+    user = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     conn.close()
     return user
 
@@ -93,10 +136,16 @@ def get_all_active_posts():
     conn = get_connection()
     posts = conn.execute("""
         SELECT posts.id, posts.content, posts.created_at, posts.expires_at,
-               posts.duration_days, users.username, users.id AS user_id
+               posts.duration_days, users.username, users.id AS user_id,
+               users.avatar,
+               COUNT(DISTINCT likes.id) AS like_count,
+               COUNT(DISTINCT comments.id) AS comment_count
         FROM posts
         JOIN users ON posts.user_id = users.id
+        LEFT JOIN likes ON likes.post_id = posts.id
+        LEFT JOIN comments ON comments.post_id = posts.id
         WHERE posts.expires_at > DATETIME('now')
+        GROUP BY posts.id
         ORDER BY posts.created_at DESC
     """).fetchall()
     conn.close()
@@ -107,10 +156,16 @@ def get_posts_by_user(user_id):
     conn = get_connection()
     posts = conn.execute("""
         SELECT posts.id, posts.content, posts.created_at, posts.expires_at,
-               posts.duration_days, users.username, users.id AS user_id
+               posts.duration_days, users.username, users.id AS user_id,
+               users.avatar,
+               COUNT(DISTINCT likes.id) AS like_count,
+               COUNT(DISTINCT comments.id) AS comment_count
         FROM posts
         JOIN users ON posts.user_id = users.id
+        LEFT JOIN likes ON likes.post_id = posts.id
+        LEFT JOIN comments ON comments.post_id = posts.id
         WHERE posts.user_id = ? AND posts.expires_at > DATETIME('now')
+        GROUP BY posts.id
         ORDER BY posts.created_at DESC
     """, (user_id,)).fetchall()
     conn.close()
@@ -151,9 +206,15 @@ def update_profile(user_id, bio, city, waifu, husbando,
     conn.close()
 
 
+def update_avatar(user_id, filename):
+    conn = get_connection()
+    conn.execute("UPDATE users SET avatar = ? WHERE id = ?", (filename, user_id))
+    conn.commit()
+    conn.close()
+
+
 def search_users(anime_query, genre_query, city_query, exclude_id):
     conn = get_connection()
-
     conditions = ["id != ?"]
     params = [exclude_id]
 
@@ -171,21 +232,18 @@ def search_users(anime_query, genre_query, city_query, exclude_id):
         params.append(city_query)
 
     where_clause = " AND ".join(conditions)
-
     users = conn.execute(
         f"SELECT * FROM users WHERE {where_clause}",
         params
     ).fetchall()
-
     conn.close()
     return users
-
 
 
 def get_conversation(user_a_id, user_b_id):
     conn = get_connection()
     messages = conn.execute("""
-        SELECT messages.*, 
+        SELECT messages.*,
                s.username AS sender_name,
                r.username AS receiver_name
         FROM messages
@@ -201,10 +259,10 @@ def get_conversation(user_a_id, user_b_id):
 
 def send_message(sender_id, receiver_id, content):
     conn = get_connection()
-    conn.execute("""
-        INSERT INTO messages (sender_id, receiver_id, content)
-        VALUES (?, ?, ?)
-    """, (sender_id, receiver_id, content))
+    conn.execute(
+        "INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)",
+        (sender_id, receiver_id, content)
+    )
     conn.commit()
     conn.close()
 
@@ -222,9 +280,10 @@ def mark_messages_read(sender_id, receiver_id):
 def get_inbox(user_id):
     conn = get_connection()
     conversations = conn.execute("""
-        SELECT 
+        SELECT
             other_user.id AS other_id,
             other_user.username AS other_username,
+            other_user.avatar AS other_avatar,
             last_msg.content AS last_content,
             last_msg.created_at AS last_time,
             SUM(CASE WHEN m.is_read = 0 AND m.receiver_id = ? THEN 1 ELSE 0 END) AS unread_count
@@ -256,6 +315,149 @@ def get_unread_count(user_id):
     ).fetchone()
     conn.close()
     return result["cnt"] if result else 0
+
+
+def get_comments(post_id):
+    conn = get_connection()
+    comments = conn.execute("""
+        SELECT comments.*, users.username, users.avatar
+        FROM comments
+        JOIN users ON comments.user_id = users.id
+        WHERE comments.post_id = ?
+        ORDER BY comments.created_at ASC
+    """, (post_id,)).fetchall()
+    conn.close()
+    return comments
+
+
+def add_comment(post_id, user_id, content):
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?)",
+        (post_id, user_id, content)
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_post_by_id(post_id):
+    conn = get_connection()
+    post = conn.execute("""
+        SELECT posts.*, users.username, users.id AS user_id, users.avatar
+        FROM posts
+        JOIN users ON posts.user_id = users.id
+        WHERE posts.id = ? AND posts.expires_at > DATETIME('now')
+    """, (post_id,)).fetchone()
+    conn.close()
+    return post
+
+
+def toggle_like(post_id, user_id):
+    conn = get_connection()
+    existing = conn.execute(
+        "SELECT id FROM likes WHERE post_id = ? AND user_id = ?",
+        (post_id, user_id)
+    ).fetchone()
+
+    if existing:
+        conn.execute(
+            "DELETE FROM likes WHERE post_id = ? AND user_id = ?",
+            (post_id, user_id)
+        )
+        liked = False
+    else:
+        conn.execute(
+            "INSERT INTO likes (post_id, user_id) VALUES (?, ?)",
+            (post_id, user_id)
+        )
+        liked = True
+
+    like_count = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM likes WHERE post_id = ?",
+        (post_id,)
+    ).fetchone()["cnt"]
+
+    conn.commit()
+    conn.close()
+    return liked, like_count
+
+
+def user_liked_post(post_id, user_id):
+    conn = get_connection()
+    result = conn.execute(
+        "SELECT id FROM likes WHERE post_id = ? AND user_id = ?",
+        (post_id, user_id)
+    ).fetchone()
+    conn.close()
+    return result is not None
+
+
+def get_liked_posts(user_id, post_ids):
+    if not post_ids:
+        return set()
+    conn = get_connection()
+    placeholders = ",".join("?" * len(post_ids))
+    rows = conn.execute(
+        f"SELECT post_id FROM likes WHERE user_id = ? AND post_id IN ({placeholders})",
+        [user_id] + list(post_ids)
+    ).fetchall()
+    conn.close()
+    return {row["post_id"] for row in rows}
+
+
+def add_notification(user_id, actor_id, notif_type, post_id=None):
+    if user_id == actor_id:
+        return
+    conn = get_connection()
+    existing = conn.execute("""
+        SELECT id FROM notifications
+        WHERE user_id = ? AND actor_id = ? AND type = ? AND post_id IS ?
+        AND is_read = 0
+    """, (user_id, actor_id, notif_type, post_id)).fetchone()
+
+    if not existing:
+        conn.execute("""
+            INSERT INTO notifications (user_id, actor_id, type, post_id)
+            VALUES (?, ?, ?, ?)
+        """, (user_id, actor_id, notif_type, post_id))
+        conn.commit()
+    conn.close()
+
+
+def get_notifications(user_id, limit=30):
+    conn = get_connection()
+    notifs = conn.execute("""
+        SELECT notifications.*,
+               users.username AS actor_name,
+               users.avatar AS actor_avatar
+        FROM notifications
+        JOIN users ON notifications.actor_id = users.id
+        WHERE notifications.user_id = ?
+        ORDER BY notifications.created_at DESC
+        LIMIT ?
+    """, (user_id, limit)).fetchall()
+    conn.close()
+    return notifs
+
+
+def get_unread_notifications_count(user_id):
+    conn = get_connection()
+    result = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM notifications WHERE user_id = ? AND is_read = 0",
+        (user_id,)
+    ).fetchone()
+    conn.close()
+    return result["cnt"] if result else 0
+
+
+def mark_notifications_read(user_id):
+    conn = get_connection()
+    conn.execute(
+        "UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0",
+        (user_id,)
+    )
+    conn.commit()
+    conn.close()
 
 
 def compute_match_score(user_a, user_b):
@@ -296,11 +498,89 @@ def compute_match_score(user_a, user_b):
         score += 5
         common.append(f"Ville: {user_a['city']}")
 
-    max_possible = (len(ANIME_LIST) * 15) + (len(GENRE_LIST) * 10) + 10 + 10 + 5
     reasonable_max = 100
     percentage = min(int((score / reasonable_max) * 100), 100) if score > 0 else 0
-
     return percentage, common
 
 
-from config import ANIME_LIST, GENRE_LIST
+def get_admin_stats():
+    conn = get_connection()
+    stats = {}
+    stats["users"] = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()["cnt"]
+    stats["posts"] = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM posts WHERE expires_at > DATETIME('now')"
+    ).fetchone()["cnt"]
+    stats["comments"] = conn.execute("SELECT COUNT(*) AS cnt FROM comments").fetchone()["cnt"]
+    stats["messages"] = conn.execute("SELECT COUNT(*) AS cnt FROM messages").fetchone()["cnt"]
+    stats["likes"] = conn.execute("SELECT COUNT(*) AS cnt FROM likes").fetchone()["cnt"]
+    conn.close()
+    return stats
+
+
+def get_recent_users(limit=10):
+    conn = get_connection()
+    users = conn.execute(
+        "SELECT * FROM users ORDER BY created_at DESC LIMIT ?", (limit,)
+    ).fetchall()
+    conn.close()
+    return users
+
+
+def get_recent_posts_admin(limit=10):
+    conn = get_connection()
+    posts = conn.execute("""
+        SELECT posts.*, users.username
+        FROM posts
+        JOIN users ON posts.user_id = users.id
+        ORDER BY posts.created_at DESC
+        LIMIT ?
+    """, (limit,)).fetchall()
+    conn.close()
+    return posts
+
+
+def get_all_users():
+    conn = get_connection()
+    users = conn.execute(
+        "SELECT * FROM users ORDER BY created_at DESC"
+    ).fetchall()
+    conn.close()
+    return users
+
+
+def get_all_posts_admin():
+    conn = get_connection()
+    posts = conn.execute("""
+        SELECT posts.*, users.username,
+               COUNT(DISTINCT comments.id) AS comment_count,
+               COUNT(DISTINCT likes.id) AS like_count
+        FROM posts
+        JOIN users ON posts.user_id = users.id
+        LEFT JOIN comments ON comments.post_id = posts.id
+        LEFT JOIN likes ON likes.post_id = posts.id
+        GROUP BY posts.id
+        ORDER BY posts.created_at DESC
+    """).fetchall()
+    conn.close()
+    return posts
+
+
+def admin_delete_user(user_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+
+def admin_delete_post(post_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM posts WHERE id = ?", (post_id,))
+    conn.commit()
+    conn.close()
+
+
+def admin_delete_comment(comment_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
+    conn.commit()
+    conn.close()

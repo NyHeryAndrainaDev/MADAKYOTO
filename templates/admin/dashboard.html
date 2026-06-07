@@ -1,0 +1,84 @@
+﻿{% extends "base.html" %}
+{% block title %}Admin - {{ UI.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <h1 class="page-title">Panel Admin</h1>
+
+    <div class="admin-stats-grid">
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.users }}</span>
+            <span class="stat-label">Utilisateurs</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.posts }}</span>
+            <span class="stat-label">Posts actifs</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.comments }}</span>
+            <span class="stat-label">Commentaires</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.messages }}</span>
+            <span class="stat-label">Messages</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.likes }}</span>
+            <span class="stat-label">Likes</span>
+        </div>
+    </div>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin_users') }}" class="btn btn-secondary">Gerer les utilisateurs</a>
+        <a href="{{ url_for('admin_posts') }}" class="btn btn-secondary">Gerer les posts</a>
+    </div>
+
+    <section class="admin-section">
+        <h2 class="section-title">Derniers inscrits</h2>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Ville</th>
+                        <th>Inscrit le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td><a href="{{ url_for('profile_view', username=user['username']) }}">{{ user['username'] }}</a></td>
+                        <td>{{ user['city'] or '-' }}</td>
+                        <td>{{ user['created_at'][:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-section">
+        <h2 class="section-title">Derniers posts</h2>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Auteur</th>
+                        <th>Contenu</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in recent_posts %}
+                    <tr>
+                        <td>{{ post['username'] }}</td>
+                        <td>{{ post['content'][:60] }}{% if post['content']|length > 60 %}...{% endif %}</td>
+                        <td>{{ post['created_at'][:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

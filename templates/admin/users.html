@@ -1,0 +1,44 @@
+﻿{% extends "base.html" %}
+{% block title %}Utilisateurs - Admin{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="admin-header">
+        <a href="{{ url_for('admin_dashboard') }}" class="back-link-top">&#8249; Dashboard</a>
+        <h1 class="page-title">Utilisateurs ({{ users | length }})</h1>
+    </div>
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Ville</th>
+                    <th>Admin</th>
+                    <th>Inscrit le</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td><a href="{{ url_for('profile_view', username=user['username']) }}">{{ user['username'] }}</a></td>
+                    <td>{{ user['city'] or '-' }}</td>
+                    <td>{{ 'Oui' if user['is_admin'] else '-' }}</td>
+                    <td>{{ user['created_at'][:10] }}</td>
+                    <td>
+                        {% if not user['is_admin'] %}
+                        <form method="POST" action="{{ url_for('admin_delete_user', user_id=user['id']) }}" onsubmit="return confirm('Supprimer {{ user['username'] }} ?')">
+                            <button type="submit" class="btn-delete">Supprimer</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

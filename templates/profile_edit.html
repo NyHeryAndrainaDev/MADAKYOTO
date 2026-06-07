@@ -5,30 +5,36 @@
 <div class="page-container">
     <h1 class="page-title">{{ UI.nav_profile }}</h1>
 
-    <form method="POST" action="{{ url_for('profile_edit') }}" class="profile-form">
+    <form method="POST" action="{{ url_for('profile_edit') }}" enctype="multipart/form-data" class="profile-form">
+
+        <section class="form-section">
+            <h2 class="section-title">Photo de profil</h2>
+            <div class="avatar-upload-wrap">
+                <div class="avatar-preview" id="avatarPreview">
+                    {% if g.user['avatar'] %}
+                    <img src="{{ url_for('static', filename='uploads/' + g.user['avatar']) }}" alt="" id="avatarImg">
+                    {% else %}
+                    <span id="avatarInitial">{{ g.user['username'][0] | upper }}</span>
+                    {% endif %}
+                </div>
+                <label for="avatar" class="btn btn-secondary">Changer la photo</label>
+                <input type="file" id="avatar" name="avatar" accept="image/*" class="input-hidden">
+                <p class="form-hint">JPG, PNG, WebP — max 2 MB</p>
+            </div>
+        </section>
 
         <section class="form-section">
             <h2 class="section-title">Informations de base</h2>
-
             <div class="form-group">
                 <label for="bio">{{ UI.profile_bio }}</label>
-                <textarea
-                    id="bio"
-                    name="bio"
-                    maxlength="300"
-                    placeholder="Parle de toi, senpai..."
-                    class="form-textarea"
-                >{{ g.user['bio'] or '' }}</textarea>
+                <textarea id="bio" name="bio" maxlength="300" placeholder="Parle de toi, senpai..." class="form-textarea">{{ g.user['bio'] or '' }}</textarea>
             </div>
-
             <div class="form-group">
                 <label for="city">{{ UI.profile_city }}</label>
                 <select id="city" name="city" class="form-select">
                     <option value="">-- Choisir --</option>
                     {% for city in city_list %}
-                    <option value="{{ city }}" {% if g.user['city'] == city %}selected{% endif %}>
-                        {{ city }}
-                    </option>
+                    <option value="{{ city }}" {% if g.user['city'] == city %}selected{% endif %}>{{ city }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -36,31 +42,13 @@
 
         <section class="form-section">
             <h2 class="section-title">Waifu & Husbando</h2>
-
             <div class="form-group">
                 <label for="waifu">{{ UI.profile_waifu }}</label>
-                <input
-                    type="text"
-                    id="waifu"
-                    name="waifu"
-                    maxlength="100"
-                    placeholder="Ta waifu..."
-                    value="{{ g.user['waifu'] or '' }}"
-                    class="form-input"
-                >
+                <input type="text" id="waifu" name="waifu" maxlength="100" placeholder="Ta waifu..." value="{{ g.user['waifu'] or '' }}" class="form-input">
             </div>
-
             <div class="form-group">
                 <label for="husbando">{{ UI.profile_husbando }}</label>
-                <input
-                    type="text"
-                    id="husbando"
-                    name="husbando"
-                    maxlength="100"
-                    placeholder="Ton husbando..."
-                    value="{{ g.user['husbando'] or '' }}"
-                    class="form-input"
-                >
+                <input type="text" id="husbando" name="husbando" maxlength="100" placeholder="Ton husbando..." value="{{ g.user['husbando'] or '' }}" class="form-input">
             </div>
         </section>
 
@@ -69,27 +57,14 @@
             <div class="checkbox-grid">
                 {% for anime in anime_list %}
                 <label class="checkbox-label">
-                    <input
-                        type="checkbox"
-                        name="animes"
-                        value="{{ anime }}"
-                        {% if anime in current_animes %}checked{% endif %}
-                    >
+                    <input type="checkbox" name="animes" value="{{ anime }}" {% if anime in current_animes %}checked{% endif %}>
                     <span>{{ anime }}</span>
                 </label>
                 {% endfor %}
             </div>
             <div class="form-group form-group-top">
-                <label for="animes_custom">Autres animes (separés par virgule)</label>
-                <input
-                    type="text"
-                    id="animes_custom"
-                    name="animes_custom"
-                    maxlength="200"
-                    placeholder="Autre anime 1, Autre anime 2..."
-                    value="{{ g.user['animes_custom'] or '' }}"
-                    class="form-input"
-                >
+                <label for="animes_custom">Autres animes (separes par virgule)</label>
+                <input type="text" id="animes_custom" name="animes_custom" maxlength="200" placeholder="Autre anime 1, Autre anime 2..." value="{{ g.user['animes_custom'] or '' }}" class="form-input">
             </div>
         </section>
 
@@ -98,27 +73,14 @@
             <div class="checkbox-grid">
                 {% for genre in genre_list %}
                 <label class="checkbox-label">
-                    <input
-                        type="checkbox"
-                        name="genres"
-                        value="{{ genre }}"
-                        {% if genre in current_genres %}checked{% endif %}
-                    >
+                    <input type="checkbox" name="genres" value="{{ genre }}" {% if genre in current_genres %}checked{% endif %}>
                     <span>{{ genre }}</span>
                 </label>
                 {% endfor %}
             </div>
             <div class="form-group form-group-top">
-                <label for="genres_custom">Autres genres (separés par virgule)</label>
-                <input
-                    type="text"
-                    id="genres_custom"
-                    name="genres_custom"
-                    maxlength="200"
-                    placeholder="Autre genre 1..."
-                    value="{{ g.user['genres_custom'] or '' }}"
-                    class="form-input"
-                >
+                <label for="genres_custom">Autres genres (separes par virgule)</label>
+                <input type="text" id="genres_custom" name="genres_custom" maxlength="200" placeholder="Autre genre..." value="{{ g.user['genres_custom'] or '' }}" class="form-input">
             </div>
         </section>
 
@@ -129,4 +91,17 @@
 
     </form>
 </div>
+
+<script>
+document.getElementById('avatar').addEventListener('change', function() {
+    var file = this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var preview = document.getElementById('avatarPreview');
+        preview.innerHTML = '<img src="' + e.target.result + '" alt="" id="avatarImg">';
+    };
+    reader.readAsDataURL(file);
+});
+</script>
 {% endblock %}

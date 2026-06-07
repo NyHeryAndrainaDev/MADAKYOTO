@@ -2,9 +2,13 @@
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
-SECRET_KEY = "nakama-secret-key-change-in-production"
+SECRET_KEY = os.environ.get("SECRET_KEY", "nakama-secret-key-change-in-production")
 
 DATABASE_PATH = os.path.join(BASE_DIR, "data.db")
+
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+MAX_CONTENT_LENGTH = 2 * 1024 * 1024
 
 POST_DURATIONS = {
     "14": 14,
@@ -77,6 +81,7 @@ UI = {
     "nav_explore": "Explorer",
     "nav_profile": "Profil Otaku",
     "nav_messages": "Messages",
+    "nav_notifications": "Notifications",
     "nav_logout": "Quitter",
     "nav_login": "Connexion",
     "nav_register": "S'inscrire",
@@ -95,4 +100,7 @@ UI = {
     "post_button": "Poster",
     "login_title": "Connexion - Senpai",
     "register_title": "Rejoindre les Nakamas",
+    "notifications_title": "Notifications",
 }
+
+TIMEZONE_OFFSET = 3

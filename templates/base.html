@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0d0d0d">
+    <meta name="theme-color" content="#080c14">
     <title>{% block title %}{{ UI.app_name }}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -26,9 +26,18 @@
             <span class="badge">{{ g.unread_count }}</span>
             {% endif %}
         </a>
+        <a href="{{ url_for('notifications') }}" class="nav-link {% if request.endpoint == 'notifications' %}active{% endif %}">
+            {{ UI.nav_notifications }}
+            {% if g.notif_count > 0 %}
+            <span class="badge">{{ g.notif_count }}</span>
+            {% endif %}
+        </a>
         <a href="{{ url_for('profile_view', username=g.user['username']) }}" class="nav-link {% if request.endpoint == 'profile_view' %}active{% endif %}">
             {{ UI.nav_profile }}
         </a>
+        {% if g.user['is_admin'] %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-link nav-admin">Admin</a>
+        {% endif %}
         <a href="{{ url_for('logout') }}" class="nav-link nav-logout">{{ UI.nav_logout }}</a>
     </div>
 </nav>
@@ -44,7 +53,6 @@
             </div>
         {% endif %}
     {% endwith %}
-
     {% block content %}{% endblock %}
 </main>
 
@@ -57,6 +65,5 @@
         });
     }
 </script>
-
 </body>
 </html>
