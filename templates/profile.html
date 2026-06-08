@@ -6,7 +6,13 @@
 
     <section class="profile-header">
         <div class="profile-top">
-            <div class="profile-avatar">{{ target['username'][0] | upper }}</div>
+            <div class="profile-avatar">
+                {% if target['avatar'] %}
+                <img src="{{ url_for('static', filename='uploads/' + target['avatar'])}}" alt="">
+                {% else %}
+                {{ target['username'][0] | upper }}
+                {% endif %}
+            </div>
             <div class="profile-info">
                 <h1 class="profile-username">{{ target['username'] }}</h1>
                 {% if target['city'] %}
@@ -77,11 +83,11 @@
             <span class="tag">{{ anime }}</span>
             {% endfor %}
             {% if target['animes_custom'] %}
-                {% for anime in target['animes_custom'].split(',') %}
-                    {% if anime.strip() %}
-                    <span class="tag tag-custom">{{ anime.strip() }}</span>
-                    {% endif %}
-                {% endfor %}
+            {% for anime in target['animes_custom'].split(',') %}
+            {% if anime.strip() %}
+            <span class="tag tag-custom">{{ anime.strip() }}</span>
+            {% endif %}
+            {% endfor %}
             {% endif %}
         </div>
     </section>
@@ -101,16 +107,16 @@
     <section class="profile-section">
         <h2 class="section-title">Posts</h2>
         {% if posts %}
-            {% for post in posts %}
-            <article class="post-card">
-                <div class="post-header">
-                    <span class="post-meta">{{ post['created_at'][:10] }}</span>
-                </div>
-                <p class="post-content">{{ post['content'] }}</p>
-            </article>
-            {% endfor %}
+        {% for post in posts %}
+        <article class="post-card">
+            <div class="post-header">
+                <span class="post-meta">{{ post['created_at'][:10] }}</span>
+            </div>
+            <p class="post-content">{{ post['content'] }}</p>
+        </article>
+        {% endfor %}
         {% else %}
-            <p class="empty-state">Aucun post actif.</p>
+        <p class="empty-state">Aucun post actif.</p>
         {% endif %}
     </section>
 

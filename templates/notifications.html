@@ -19,11 +19,11 @@
             <div class="notif-body">
                 <span class="notif-actor">{{ notif['actor_name'] }}</span>
                 {% if notif['type'] == 'like' %}
-                    a aime ton post.
+                a aimé ton post.
                 {% elif notif['type'] == 'comment' %}
-                    a commente ton post.
+                a commenté ton post.
                 {% elif notif['type'] == 'message' %}
-                    t'a envoye un message.
+                t'a envoyé un message.
                 {% endif %}
                 {% if notif['post_id'] and notif['type'] != 'message' %}
                 <a href="{{ url_for('post_detail', post_id=notif['post_id']) }}" class="notif-link">Voir</a>

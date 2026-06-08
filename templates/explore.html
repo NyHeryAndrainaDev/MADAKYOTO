@@ -52,7 +52,13 @@
         <div class="user-list">
             {% for user, score in users_with_score %}
             <a href="{{ url_for('profile_view', username=user['username']) }}" class="user-card">
-                <div class="user-card-avatar">{{ user['username'][0] | upper }}</div>
+                <div class="user-card-avatar">
+                    {% if user['avatar'] %}
+                    <img src="{{ url_for('static',filename='uploads/' + user['avatar'])}}" alt="">
+                    {% else %}
+                    {{ user['username'][0] | upper }}
+                    {% endif %}
+                </div>
                 <div class="user-card-info">
                     <span class="user-card-name">{{ user['username'] }}</span>
                     {% if user['city'] %}

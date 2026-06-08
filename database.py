@@ -339,17 +339,22 @@ def add_comment(post_id, user_id, content):
     conn.commit()
     conn.close()
 
-
 def get_post_by_id(post_id):
     conn = get_connection()
     post = conn.execute("""
-        SELECT posts.*, users.username, users.id AS user_id, users.avatar
+        SELECT posts.*, users.username, users.id AS user_id, users.avatar,
+               COUNT(DISTINCT likes.id) AS like_count,
+               COUNT(DISTINCT comments.id) AS comment_count
         FROM posts
         JOIN users ON posts.user_id = users.id
+        LEFT JOIN likes ON likes.post_id = posts.id
+        LEFT JOIN comments ON comments.post_id = posts.id
         WHERE posts.id = ? AND posts.expires_at > DATETIME('now')
+        GROUP BY posts.id
     """, (post_id,)).fetchone()
     conn.close()
     return post
+
 
 
 def toggle_like(post_id, user_id):

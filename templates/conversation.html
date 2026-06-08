@@ -17,7 +17,7 @@
         <div
             class="message-bubble {% if msg['sender_id'] == current_user_id %}bubble-sent{% else %}bubble-received{% endif %}">
             <p class="bubble-content">{{ msg['content'] }}</p>
-            <span class="bubble-time">{{ msg['created_at']localtime }}</span>
+            <span class="bubble-time">{{ msg['created_at'] | localtime }}</span>
         </div>
         {% endfor %}
         {% else %}

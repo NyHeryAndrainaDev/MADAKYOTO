@@ -35,13 +35,8 @@
         <h2 class="section-title">Commentaires</h2>
 
         <form method="POST" class="comment-form">
-            <textarea
-                name="content"
-                maxlength="300"
-                placeholder="Ton commentaire, senpai..."
-                class="comment-textarea"
-                required
-            ></textarea>
+            <textarea name="content" maxlength="300" placeholder="Ton commentaire, senpai..." class="comment-textarea"
+                required></textarea>
             <button type="submit" class="btn btn-primary">Commenter</button>
         </form>
 
@@ -76,21 +71,21 @@
 </div>
 
 <script>
-document.querySelectorAll('.like-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        var postId = this.dataset.postId;
-        var self = this;
-        fetch('/like/' + postId, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}})
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            self.querySelector('.like-count').textContent = data.like_count;
-            if (data.liked) {
-                self.classList.add('liked');
-            } else {
-                self.classList.remove('liked');
-            }
+    document.querySelectorAll('.like-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var postId = this.dataset.postId;
+            var self = this;
+            fetch('/like/' + postId, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    self.querySelector('.like-count').textContent = data.like_count;
+                    if (data.liked) {
+                        self.classList.add('liked');
+                    } else {
+                        self.classList.remove('liked');
+                    }
+                });
         });
     });
-});
 </script>
 {% endblock %}

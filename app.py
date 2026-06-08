@@ -32,16 +32,21 @@ def allowed_file(filename):
 
 
 def save_avatar(file, user_id):
-    ext = file.filename.rsplit(".", 1)[1].lower()
-    filename = f"avatar_{user_id}.{ext}"
-    filepath = os.path.join(UPLOAD_FOLDER, filename)
-    img = Image.open(file)
-    img = img.convert("RGB")
-    img.thumbnail((300, 300))
-    img.save(filepath, "JPEG", quality=85)
     final_name = f"avatar_{user_id}.jpg"
     final_path = os.path.join(UPLOAD_FOLDER, final_name)
-    os.rename(filepath, final_path)
+
+    img = Image.open(file)
+    img = img.convert("RGB")
+    img.thumbnail((256, 256))
+
+    quality = 85
+    while quality >= 30:
+        img.save(final_path, "JPEG", quality=quality, optimize=True)
+        size = os.path.getsize(final_path)
+        if size <= 1 * 1024 * 1024:
+            break
+        quality -= 10
+
     return final_name
 
 
@@ -462,6 +467,11 @@ def admin_delete_comment(comment_id):
     db.admin_delete_comment(comment_id)
     flash("Commentaire supprime.", "success")
     return redirect(url_for("admin_posts"))
+
+@app.errorhandler(413)
+def too_large(e):
+    flash("Photo trop lourde. Maximum 10 MB accepté.", "error")
+    return redirect(url_for("profile_edit"))    
 
 
 if __name__ == "__main__":
